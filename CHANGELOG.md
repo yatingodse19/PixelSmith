@@ -5,6 +5,17 @@ All notable changes to PixelSmith will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Strip EXIF Metadata** can now be turned off. The setting was never passed to the image processor, so EXIF was always removed even when the UI said it would be kept. EXIF is kept from JPEG to JPEG, and each result shows whether it was kept
+- **Progressive JPEG** now takes effect, and is also available with "Keep Original Format"
+
+### Security
+
+- The thumbnail embedded in EXIF is removed when metadata is kept, because it could show areas the user cropped out
+
 ## [2.1.0] - 2025-12-13
 
 ### 🎨 Major: UI/UX Redesign - Preset-First Approach

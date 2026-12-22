@@ -16,7 +16,7 @@
  * - Format conversion (JPEG, PNG, WebP with quality control)
  * - Quality/compression settings
  * - Progressive JPEG encoding
- * - Automatic EXIF stripping (privacy-first)
+ * - EXIF stripping by default, with optional preservation for JPEG to JPEG
  * - HEIC/HEIF to JPEG conversion (for iOS mobile gallery images)
  *
  * Note: AVIF format is not supported yet, will fall back to WebP.
@@ -31,6 +31,7 @@ import initPhoton, {
 import { encode as encodeWebP } from '@jsquash/webp';
 import { encode as encodeJPEG } from '@jsquash/jpeg';
 import heic2any from 'heic2any';
+import { preserveExif, type ExifStatus } from './exif';
 
 // WASM initialization state
 let wasmInitialized = false;
@@ -87,7 +88,7 @@ export interface ProcessingOptions {
   format?: 'jpg' | 'png' | 'webp' | 'avif' | 'auto'; // 'auto' preserves original format
   quality?: number;
   progressive?: boolean; // Progressive JPEG encoding
-  stripMetadata?: boolean; // Strip EXIF metadata (always happens by default)
+  stripMetadata?: boolean; // Metadata is stripped unless this is explicitly false
 }
 
 export interface ProcessingResult {
@@ -95,6 +96,7 @@ export interface ProcessingResult {
   filename: string;
   url?: string;
   size?: number;
+  exifStatus?: ExifStatus; // Only set when the user asked to keep metadata
   error?: string;
 }
 
@@ -428,10 +430,17 @@ export async function processImageWASM(
     }
     const quality = options.quality || 80;
     const progressive = options.progressive || false;
-    const outputBytes = await getImageBytes(img, format, quality, progressive);
+    let outputBytes = await getImageBytes(img, format, quality, progressive);
 
-    // Note: EXIF metadata is automatically stripped during decode/encode
-    // This ensures privacy by default (stripMetadata option is always true)
+    // Re-encoding drops all metadata, so keeping EXIF means copying it back in
+    let exifStatus: ExifStatus | undefined;
+    if (options.stripMetadata === false) {
+      const originalBytes = new Uint8Array(await file.arrayBuffer());
+      const preserved = preserveExif(originalBytes, outputBytes, img.get_width(), img.get_height());
+      outputBytes = preserved.bytes;
+      exifStatus = preserved.status;
+      console.log(`[WASM] EXIF metadata: ${exifStatus}`);
+    }
 
     // Create blob and URL
     const mimeType = getMimeType(format);
@@ -455,6 +464,7 @@ export async function processImageWASM(
       filename,
       url,
       size: blob.size,
+      exifStatus,
     };
   } catch (error) {
     console.error(`[WASM] Error processing ${file.name}:`, error);

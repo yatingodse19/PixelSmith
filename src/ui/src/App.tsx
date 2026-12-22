@@ -7,8 +7,9 @@ import { ResultsDisplay } from './components/ResultsDisplay';
 import { LoadingOverlay } from './components/LoadingOverlay';
 import { QuickGuide } from './components/QuickGuide';
 import { useTheme } from './contexts/ThemeContext';
-import type { Pipeline, ProcessingResult } from './types';
-import { processImageWASM, processBatchWASM, type ProcessingOptions } from './utils/wasmImageProcessor';
+import type { Pipeline } from './types';
+import { pipelineToProcessingOptions } from './utils/pipelineOptions';
+import { processImageWASM, processBatchWASM, type ProcessingResult } from './utils/wasmImageProcessor';
 
 function App() {
   const { theme, toggleTheme } = useTheme();
@@ -30,37 +31,6 @@ function App() {
       position: 'bottom-right',
       autoClose: 2000,
     });
-  };
-
-  // Convert Pipeline to ProcessingOptions for WASM processor
-  const pipelineToProcessingOptions = (pipeline: Pipeline): ProcessingOptions => {
-    const options: ProcessingOptions = {};
-
-    for (const op of pipeline.pipeline) {
-      if (op.op === 'resize') {
-        options.resize = {
-          mode: op.mode || 'none',
-          width: op.width,
-          height: op.height,
-          noUpscale: op.noUpscale,
-        };
-      } else if (op.op === 'crop') {
-        if (!options.crop) {
-          options.crop = {};
-        }
-        if (op.edge === 'top') options.crop.top = op.value;
-        if (op.edge === 'bottom') options.crop.bottom = op.value;
-        if (op.edge === 'left') options.crop.left = op.value;
-        if (op.edge === 'right') options.crop.right = op.value;
-        // Set crop mode (pixels or percent) - default to pixels if not specified
-        if (op.mode) options.crop.mode = op.mode as 'pixels' | 'percent';
-      } else if (op.op === 'convert') {
-        options.format = op.format as 'jpg' | 'png' | 'webp' | 'avif';
-        options.quality = op.quality;
-      }
-    }
-
-    return options;
   };
 
   const handleProcess = async () => {

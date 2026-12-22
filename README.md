@@ -28,7 +28,7 @@ PixelSmith is a powerful, client-side image processing tool that runs entirely i
 - **Dark Mode** - Default dark theme with light mode toggle, persisted to localStorage
 - **Mobile-Friendly** - Responsive design optimized for phones and tablets
 - **WebAssembly Powered** - Near-native performance using Rust/WASM
-- **100% Privacy** - Images never leave your device, EXIF automatically stripped
+- **100% Privacy** - Images never leave your device, EXIF stripped by default
 - **Batch Processing** - Process multiple images with progress tracking
 - **Built-in Presets** - 8 ready-to-use workflows for common tasks (web optimization, social media, thumbnails, etc.)
 - **Format Preservation** - Original format preserved by default (PNG stays PNG, JPEG stays JPEG)
@@ -53,7 +53,8 @@ PixelSmith is a powerful, client-side image processing tool that runs entirely i
   - AVIF → WebP fallback (AVIF support coming soon)
 
 ### 🔒 Privacy & Metadata
-- **Automatic EXIF Stripping** - Removes GPS, camera info, timestamps
+- **EXIF Stripping by Default** - Removes GPS, camera info, timestamps
+- **Optional EXIF Preservation** - Custom Settings can keep EXIF from JPEG to JPEG
 - **Privacy-first Design** - All processing happens locally
 - **Transparent UI** - Shows exactly what's happening to your images
 
@@ -141,8 +142,8 @@ When you select "Custom Settings" preset, you get full control:
 - **Format**: Select output format (auto/JPEG/WebP/PNG)
   - **Auto (Default)**: Preserves original format
 - **Quality**: Adjust slider (1-100, disabled for PNG)
-- **Progressive JPEG**: Enable for gradual loading (JPEG only)
-- **Strip EXIF**: Optional privacy protection (enabled by default)
+- **Progressive JPEG**: Enable for gradual loading (JPEG output only)
+- **Strip EXIF**: Enabled by default. Turn it off to keep EXIF when a JPEG is saved as JPEG; other formats always lose it
 
 ---
 
@@ -276,9 +277,9 @@ Download Results
 #### JPEG
 - **Encoder**: MozJPEG (industry-standard, used by Google/Facebook)
 - **Quality**: 1-100 (higher = better quality, larger file)
-- **Progressive**: Optional (gradual loading, slightly larger files)
+- **Progressive**: Optional (gradual loading)
 - **Compression**: ~5-10% better than standard JPEG encoder
-- **EXIF**: Automatically stripped for privacy
+- **EXIF**: Stripped by default, can be kept for JPEG input. The embedded thumbnail is always removed, since it could show cropped-out areas
 - **Use case**: Convert any image to JPEG for maximum compatibility
 
 #### WebP
@@ -506,10 +507,12 @@ The following features are **not yet supported** in the WebAssembly version:
 |---------|--------|------------|
 | **AVIF format** | ❌ Not supported | Auto-converts to WebP with quality control |
 | **EXIF autorotate** | ❌ Not supported | Most browsers auto-rotate on display |
+| **Keeping EXIF for PNG, WebP, HEIC** | ❌ Not supported | Use JPEG input and output |
+| **Keeping XMP, IPTC, ICC profiles** | ❌ Not supported | Always removed |
 
 **Note**: The following features were previously listed as limitations but are **now fully supported**:
 - ✅ Progressive JPEG (added with MozJPEG)
-- ✅ Strip EXIF metadata (automatic, always enabled)
+- ✅ Strip EXIF metadata (on by default, optional for JPEG to JPEG)
 - ✅ WebP quality control (added with @jsquash/webp)
 - ✅ HEIC/HEIF support (added with heic2any for iOS mobile)
 - ✅ Dark mode (default dark theme with toggle)
@@ -527,7 +530,7 @@ The following features are **not yet supported** in the WebAssembly version:
 | **Offline** | ✅ Full support | ❌ Requires server |
 | **Progressive JPEG** | ✅ Supported | ✅ Supported |
 | **WebP Quality** | ✅ Lossy + quality | ✅ Lossy + quality |
-| **Strip EXIF** | ✅ Automatic | ✅ Optional |
+| **Strip EXIF** | ✅ Optional (JPEG to JPEG) | ✅ Optional |
 | **AVIF Format** | ❌ WebP fallback | ✅ Full support |
 | **Autorotate** | ❌ Not supported | ✅ Supported |
 | **HEIC/HEIF** | ✅ Auto-converts to JPEG | ✅ Supported |
