@@ -506,12 +506,12 @@ The following features are **not yet supported** in the WebAssembly version:
 | Feature | Status | Workaround |
 |---------|--------|------------|
 | **AVIF format** | ❌ Not supported | Auto-converts to WebP with quality control |
-| **EXIF autorotate** | ❌ Not supported | Most browsers auto-rotate on display |
 | **Keeping EXIF for PNG, WebP, HEIC** | ❌ Not supported | Use JPEG input and output |
 | **Keeping XMP, IPTC, ICC profiles** | ❌ Not supported | Always removed |
 
 **Note**: The following features were previously listed as limitations but are **now fully supported**:
 - ✅ Progressive JPEG (added with MozJPEG)
+- ✅ EXIF autorotate (JPEG photos are turned upright on load)
 - ✅ Strip EXIF metadata (on by default, optional for JPEG to JPEG)
 - ✅ WebP quality control (added with @jsquash/webp)
 - ✅ HEIC/HEIF support (added with heic2any for iOS mobile)
@@ -532,7 +532,7 @@ The following features are **not yet supported** in the WebAssembly version:
 | **WebP Quality** | ✅ Lossy + quality | ✅ Lossy + quality |
 | **Strip EXIF** | ✅ Optional (JPEG to JPEG) | ✅ Optional |
 | **AVIF Format** | ❌ WebP fallback | ✅ Full support |
-| **Autorotate** | ❌ Not supported | ✅ Supported |
+| **Autorotate** | ✅ Automatic (JPEG, HEIC) | ✅ Supported |
 | **HEIC/HEIF** | ✅ Auto-converts to JPEG | ✅ Supported |
 | **Dark Mode** | ✅ Default dark theme | ❌ N/A |
 
@@ -644,7 +644,6 @@ MIT License - see [LICENSE](LICENSE) for details.
 
 ### Planned Features
 - [ ] AVIF support (when browser WASM encoder available)
-- [ ] EXIF autorotate (add exif-js library)
 - [ ] WebP lossless mode toggle
 - [ ] Custom preset saving (localStorage)
 - [ ] Image comparison slider (before/after)

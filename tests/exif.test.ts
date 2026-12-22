@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import sharp from 'sharp';
-import { extractExif, insertExif, preserveExif } from '../src/ui/src/utils/exif.js';
+import { extractExif, insertExif, preserveExif, readOrientation } from '../src/ui/src/utils/exif.js';
 
 const THUMBNAIL = [0xff, 0xd8, 0xaa, 0xbb, 0xcc, 0xdd, 0xff, 0xd9];
 
@@ -45,14 +45,30 @@ function contains(haystack: Uint8Array, needle: number[]): boolean {
   return Buffer.from(haystack).includes(Buffer.from(needle));
 }
 
+describe('readOrientation', () => {
+  it.each([true, false])('reads the orientation tag (little endian: %s)', async (le) => {
+    expect(readOrientation(insertExif(await makeImage(), buildExif(le)))).toBe(6);
+  });
+
+  it('falls back to upright when missing, invalid or malformed', async () => {
+    const invalid = buildExif(true);
+    new DataView(invalid.buffer).setUint16(18, 9, true);
+
+    expect(readOrientation(await makeImage())).toBe(1);
+    expect(readOrientation(await makeImage('png'))).toBe(1);
+    expect(readOrientation(insertExif(await makeImage(), invalid))).toBe(1);
+    expect(readOrientation(insertExif(await makeImage(), new Uint8Array(3)))).toBe(1);
+  });
+});
+
 describe('preserveExif', () => {
-  it.each([true, false])('keeps EXIF and updates dimensions (little endian: %s)', async (le) => {
+  it.each([true, false])('keeps EXIF, updates dimensions and resets orientation (little endian: %s)', async (le) => {
     const original = insertExif(await makeImage(), buildExif(le));
     const { bytes, status } = preserveExif(original, await makeImage(), 40, 20);
 
     expect(status).toBe('kept');
     const metadata = await sharp(bytes).metadata();
-    expect(metadata).toMatchObject({ width: 40, height: 20, orientation: 6 });
+    expect(metadata).toMatchObject({ width: 40, height: 20, orientation: 1 });
 
     const exif = extractExif(bytes)!;
     const view = new DataView(exif.buffer);

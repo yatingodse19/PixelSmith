@@ -15,6 +15,7 @@ const MARKER_EOI = 0xd9;
 const TAG_IMAGE_WIDTH = 0x0100;
 const TAG_IMAGE_HEIGHT = 0x0101;
 const TAG_STRIP_OFFSETS = 0x0111;
+const TAG_ORIENTATION = 0x0112;
 const TAG_STRIP_BYTE_COUNTS = 0x0117;
 const TAG_THUMBNAIL_OFFSET = 0x0201;
 const TAG_THUMBNAIL_LENGTH = 0x0202;
@@ -127,7 +128,7 @@ function readIntegers(view: DataView, ifd: Ifd, tag: number, littleEndian: boole
   );
 }
 
-function updateDimension(
+function updateInteger(
   view: DataView,
   ifd: Ifd,
   tag: number,
@@ -140,12 +141,38 @@ function updateDimension(
   if (entry.type === TYPE_LONG) view.setUint32(entry.valueOffset, value, littleEndian);
 }
 
+/** Read the TIFF header and main IFD, or return null if this is not a TIFF block. */
+function readMainIfd(view: DataView): { main: Ifd; littleEndian: boolean } | null {
+  const byteOrder = view.getUint16(0);
+  if (byteOrder !== 0x4949 && byteOrder !== 0x4d4d) return null;
+  const littleEndian = byteOrder === 0x4949;
+  if (view.getUint16(2, littleEndian) !== 42) return null;
+  return { main: readIfd(view, view.getUint32(4, littleEndian), littleEndian), littleEndian };
+}
+
+/** Return a JPEG's EXIF orientation (1-8), or 1 (upright) if it is missing or invalid. */
+export function readOrientation(jpeg: Uint8Array): number {
+  const exif = extractExif(jpeg);
+  if (!exif) return 1;
+
+  try {
+    const view = new DataView(exif.buffer);
+    const header = readMainIfd(view);
+    if (!header) return 1;
+    const [value] = readIntegers(view, header.main, TAG_ORIENTATION, header.littleEndian);
+    return value >= 1 && value <= 8 ? value : 1;
+  } catch (error) {
+    if (error instanceof RangeError) return 1;
+    throw error;
+  }
+}
+
 /**
  * Adapt EXIF from the original to the processed image, or return null if it is malformed.
  *
  * The embedded thumbnail is erased because it still shows the original picture,
- * including anything the user cropped out. Orientation is left alone: Photon does
- * not rotate on load, so the output pixels still need the original tag.
+ * including anything the user cropped out. Orientation is reset because the pixels
+ * were already turned upright on load; keeping it would make viewers rotate again.
  */
 export function adaptExif(
   original: Uint8Array,
@@ -157,20 +184,18 @@ export function adaptExif(
   let end = exif.length;
 
   try {
-    const byteOrder = view.getUint16(0);
-    if (byteOrder !== 0x4949 && byteOrder !== 0x4d4d) return null;
-    const littleEndian = byteOrder === 0x4949;
-    if (view.getUint16(2, littleEndian) !== 42) return null;
-
-    const main = readIfd(view, view.getUint32(4, littleEndian), littleEndian);
-    updateDimension(view, main, TAG_IMAGE_WIDTH, width, littleEndian);
-    updateDimension(view, main, TAG_IMAGE_HEIGHT, height, littleEndian);
+    const header = readMainIfd(view);
+    if (!header) return null;
+    const { main, littleEndian } = header;
+    updateInteger(view, main, TAG_ORIENTATION, 1, littleEndian);
+    updateInteger(view, main, TAG_IMAGE_WIDTH, width, littleEndian);
+    updateInteger(view, main, TAG_IMAGE_HEIGHT, height, littleEndian);
 
     const [exifIfdOffset] = readIntegers(view, main, TAG_EXIF_IFD, littleEndian);
     if (exifIfdOffset) {
       const exifIfd = readIfd(view, exifIfdOffset, littleEndian);
-      updateDimension(view, exifIfd, TAG_PIXEL_WIDTH, width, littleEndian);
-      updateDimension(view, exifIfd, TAG_PIXEL_HEIGHT, height, littleEndian);
+      updateInteger(view, exifIfd, TAG_PIXEL_WIDTH, width, littleEndian);
+      updateInteger(view, exifIfd, TAG_PIXEL_HEIGHT, height, littleEndian);
     }
 
     const thumbnailIfdOffset = view.getUint32(main.nextPointerOffset, littleEndian);
