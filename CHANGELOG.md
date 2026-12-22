@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Progressive JPEG** now takes effect, and is also available with "Keep Original Format"
 - JPEG photos with an EXIF orientation tag no longer come out sideways or mirrored. They are turned upright on load, so crop edges and resize dimensions now also match the photo as displayed
 - `npm run build` works again on a fresh install. `@swc/core` and `@swc/wasm` are pinned to 1.12.14 because newer releases break `vite-plugin-top-level-await`
+- `package-lock.json` is now committed, so every install uses the same dependency versions and `npm ci` works as described in DEPLOY.md
 
 ### Security
 
