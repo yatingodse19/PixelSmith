@@ -25,7 +25,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ pipeline, onChange
 
   // Privacy & metadata options
   const [progressive, setProgressive] = React.useState<boolean>(false);
-  const [stripMetadata, setStripMetadata] = React.useState<boolean>(true); // Always true by default
+  const [stripMetadata, setStripMetadata] = React.useState<boolean>(true);
+
+  // 'auto' keeps JPEGs as JPEG, so JPEG-only options still apply to them
+  const canOutputJpeg = outputFormat === 'jpg' || outputFormat === 'auto';
 
   const updatePipeline = () => {
     const operations: Pipeline['pipeline'] = [];
@@ -372,16 +375,16 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ pipeline, onChange
               type="checkbox"
               checked={progressive}
               onChange={(e) => setProgressive(e.target.checked)}
-              disabled={outputFormat !== 'jpg'}
-              className={`w-4 h-4 rounded ${outputFormat === 'jpg' ? 'text-primary-600 cursor-pointer' : 'cursor-not-allowed opacity-50'}`}
+              disabled={!canOutputJpeg}
+              className={`w-4 h-4 rounded ${canOutputJpeg ? 'text-primary-600 cursor-pointer' : 'cursor-not-allowed opacity-50'}`}
             />
             <div className="flex-1">
-              <span className={`text-sm font-medium ${outputFormat === 'jpg' ? 'text-gray-700 dark:text-gray-300' : 'text-gray-400 dark:text-gray-500'}`}>
+              <span className={`text-sm font-medium ${canOutputJpeg ? 'text-gray-700 dark:text-gray-300' : 'text-gray-400 dark:text-gray-500'}`}>
                 Progressive JPEG
               </span>
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                Loads gradually (top to bottom). Slightly larger files but better user experience.
-                {outputFormat !== 'jpg' && <span className="text-amber-600 dark:text-amber-400"> (JPEG only)</span>}
+                Shows a blurry preview that sharpens as the image loads.
+                {outputFormat !== 'jpg' && <span className="text-amber-600 dark:text-amber-400"> (JPEG output only)</span>}
               </p>
             </div>
           </label>
@@ -408,8 +411,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ pipeline, onChange
             <p className={`text-xs ${stripMetadata ? 'text-green-800 dark:text-green-300' : 'text-amber-800 dark:text-amber-300'}`}>
               {stripMetadata ? (
                 <><strong>Privacy-first:</strong> EXIF metadata will be removed from processed images.</>
+              ) : canOutputJpeg ? (
+                <><strong>Privacy notice:</strong> EXIF metadata will be kept when a JPEG is saved as JPEG. This may include GPS location, camera info, and timestamps. Other formats, including HEIC, lose their metadata.</>
               ) : (
-                <><strong>Privacy notice:</strong> EXIF metadata will be preserved. This may include GPS location, camera info, and timestamps.</>
+                <><strong>Metadata will still be removed:</strong> EXIF can only be kept from JPEG to JPEG. Choose JPEG or Keep Original Format to keep it.</>
               )}
             </p>
           </div>

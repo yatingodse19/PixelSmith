@@ -58,8 +58,8 @@ We chose [Photon](https://github.com/silvia-odwyer/photon) for the following rea
 #### ⚠️ Limitations
 
 - **AVIF format**: Not supported by Photon (automatically falls back to WebP)
-- **Metadata operations**: autorotate and strip not available (WASM limitation)
-- **Progressive JPEG**: Not configurable in Photon
+- **Metadata operations**: Photon ignores EXIF orientation, so `src/ui/src/utils/orientation.ts` rotates JPEG pixels on load. Re-encoding drops all metadata; `src/ui/src/utils/exif.ts` can copy EXIF back for JPEG to JPEG
+- **Progressive JPEG**: Not configurable in Photon, so JPEGs are encoded with @jsquash/jpeg
 
 ## Architecture
 
@@ -475,7 +475,7 @@ worker.postMessage({ file, options });
 
 - [ ] **Web Workers**: Offload processing to background threads
 - [ ] **AVIF Support**: Use alternative WASM library for AVIF
-- [ ] **Metadata Preservation**: EXIF, ICC color profiles
+- [ ] **Metadata Preservation**: EXIF for PNG/WebP, ICC color profiles
 - [ ] **Progressive Loading**: Stream large images chunk by chunk
 - [ ] **Batch ZIP**: Auto-download as ZIP without server
 - [ ] **Format Auto-Detection**: Smart format selection based on content

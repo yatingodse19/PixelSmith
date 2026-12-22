@@ -1,6 +1,14 @@
 import React from 'react';
 import JSZip from 'jszip';
-import type { ProcessingResult } from '../types';
+import type { ExifStatus } from '../utils/exif';
+import type { ProcessingResult } from '../utils/wasmImageProcessor';
+
+const EXIF_STATUS_TEXT: Record<ExifStatus, string> = {
+  kept: 'EXIF metadata kept (may include GPS location)',
+  none: 'No EXIF metadata found in the original',
+  unreadable: 'EXIF metadata not kept: the original data is damaged',
+  unsupported: 'EXIF metadata not kept: only possible from JPEG to JPEG',
+};
 
 interface ResultsDisplayProps {
   results: ProcessingResult[];
@@ -152,6 +160,11 @@ export const ResultsDisplay: React.FC<ResultsDisplayProps> = ({ results, onClear
                   <div className="mt-2 space-y-1 text-sm text-gray-600 dark:text-gray-400">
                     {result.size && (
                       <p>Output size: {formatSize(result.size)}</p>
+                    )}
+                    {result.exifStatus && (
+                      <p className={result.exifStatus === 'none' ? '' : 'text-amber-700 dark:text-amber-400'}>
+                        {EXIF_STATUS_TEXT[result.exifStatus]}
+                      </p>
                     )}
                   </div>
                 ) : (
